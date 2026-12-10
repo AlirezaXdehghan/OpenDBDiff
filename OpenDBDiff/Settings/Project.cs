@@ -25,7 +25,17 @@ namespace OpenDBDiff.Settings
         public Guid Id { get; set; }
 
         public bool IsLastConfiguration { get; set; }
+
+        /// <summary>
+        /// The live options; not stored directly. <see cref="Upsert"/> writes them into <see cref="SerializedOptions"/>,
+        /// which the project handler turns back into options (see IProjectHandler.DeserializeProjectOptions).
+        /// </summary>
         [BsonIgnore] public IOption Options { get; set; }
+
+        /// <summary>
+        /// The options as produced by <see cref="IOption.Serialize"/>; null for records saved before options were persisted.
+        /// </summary>
+        public string SerializedOptions { get; set; }
 
         public string ProjectName { get; set; }
 
@@ -73,24 +83,53 @@ namespace OpenDBDiff.Settings
             }
         }
 
-        public static void SaveLastConfiguration(String connectionStringSource, String connectionStringDestination)
+        public static void SaveLastConfiguration(String connectionStringSource, String connectionStringDestination, IOption options)
         {
-            var last = GetLastConfiguration() ?? new Project
-            {
-                Id = Guid.NewGuid(),
-                ProjectName = "LastConfiguration",
-                Type = ProjectType.SQLServer,
-                IsLastConfiguration = true
-            };
+            var last = GetOrCreateLastConfiguration();
+            if (last == null) return;
+
             last.ConnectionStringSource = connectionStringSource;
             last.ConnectionStringDestination = connectionStringDestination;
+            last.Options = options;
             Upsert(last);
+        }
+
+        /// <summary>
+        /// Remembers the options alone (e.g. when the Options dialog is confirmed), keeping the stored connections.
+        /// </summary>
+        public static void SaveLastConfigurationOptions(IOption options)
+        {
+            var last = GetOrCreateLastConfiguration();
+            if (last == null) return;
+
+            last.Options = options;
+            Upsert(last);
+        }
+
+        private static Project GetOrCreateLastConfiguration()
+        {
+            try
+            {
+                return GetLastConfiguration() ?? new Project
+                {
+                    Id = Guid.NewGuid(),
+                    ProjectName = "LastConfiguration",
+                    Type = ProjectType.SQLServer,
+                    IsLastConfiguration = true
+                };
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(@"OpenDBDiff\settings.liteDb read last configuration: {0}", ex);
+                return null;
+            }
         }
 
         public static bool Upsert(Project item)
         {
             try
             {
+                item.SerializeOptions();
                 using (var db = GetDatabase())
                 {
                     var projects = db.GetCollection<Project>("projects");
@@ -107,9 +146,19 @@ namespace OpenDBDiff.Settings
             }
         }
 
-        protected virtual string GetSerializedOptions()
+        private void SerializeOptions()
         {
-            return Options.Serialize();
+            // A record loaded from the database has no live Options: keep what it already stores.
+            if (Options == null) return;
+
+            try
+            {
+                SerializedOptions = Options.Serialize();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(@"OpenDBDiff\settings.liteDb serialize options: {0}", ex);
+            }
         }
 
         internal static ProjectDb GetDatabase() => new ProjectDb(SettingsFilePath);

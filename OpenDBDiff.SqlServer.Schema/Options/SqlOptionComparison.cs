@@ -18,6 +18,7 @@ namespace OpenDBDiff.SqlServer.Schema.Options
         {
             CaseSensityInCode = CaseSensityOptions.CaseInsensity;
             IgnoreWhiteSpacesInCode = false;
+            IgnoreCommentsInCode = false;
         }
 
         public SqlOptionComparison(IOptionComparison comparison)
@@ -25,11 +26,15 @@ namespace OpenDBDiff.SqlServer.Schema.Options
             this.ReloadComparisonOnUpdate = comparison.ReloadComparisonOnUpdate;
             var options = comparison.GetOptions();
             IgnoreWhiteSpacesInCode = bool.Parse(options["IgnoreWhiteSpacesInCode"]);
+            // Settings saved before this option existed do not contain the key.
+            string ignoreCommentsInCode;
+            IgnoreCommentsInCode = options.TryGetValue("IgnoreCommentsInCode", out ignoreCommentsInCode) && bool.Parse(ignoreCommentsInCode);
             CaseSensityInCode = (CaseSensityOptions)Enum.Parse(typeof(CaseSensityOptions), options["CaseSensityInCode"], true);
             CaseSensityType = (CaseSensityOptions)Enum.Parse(typeof(CaseSensityOptions), options["CaseSensityType"], true);
         }
 
         public bool IgnoreWhiteSpacesInCode { get; set; }
+        public bool IgnoreCommentsInCode { get; set; }
         public bool ReloadComparisonOnUpdate { get; set; }
 
 
@@ -41,6 +46,7 @@ namespace OpenDBDiff.SqlServer.Schema.Options
         {
             Dictionary<string, string> options = new Dictionary<string, string>();
             options.Add("IgnoreWhiteSpacesInCode", IgnoreWhiteSpacesInCode.ToString());
+            options.Add("IgnoreCommentsInCode", IgnoreCommentsInCode.ToString());
             options.Add("ReloadComparisonOnUpdate", ReloadComparisonOnUpdate.ToString());
             options.Add("CaseSensityInCode", CaseSensityInCode.ToString());
             options.Add("CaseSensityType", CaseSensityType.ToString());

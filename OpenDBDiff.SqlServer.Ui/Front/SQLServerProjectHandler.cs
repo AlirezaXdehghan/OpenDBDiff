@@ -112,6 +112,11 @@ namespace OpenDBDiff.SqlServer.Ui
             return Option;
         }
 
+        public IOption DeserializeProjectOptions(string serializedOptions)
+        {
+            return SqlOption.Deserialize(serializedOptions);
+        }
+
         public void SetProjectOptions(IOption option)
         {
             if (option == null)

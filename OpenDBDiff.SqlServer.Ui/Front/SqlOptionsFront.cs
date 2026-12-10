@@ -61,6 +61,7 @@ namespace OpenDBDiff.SqlServer.Ui
             chkCompFunciones.Checked = SQLOption.Ignore.FilterFunction;
             chkIndex.Checked = SQLOption.Ignore.FilterIndex;
             chkIndexFillFactor.Checked = SQLOption.Ignore.FilterIndexFillFactor;
+            chkIndexRowLock.Checked = SQLOption.Ignore.FilterIndexRowLock;
             chkIndexIncludeColumns.Checked = SQLOption.Ignore.FilterIndexIncludeColumns;
             chkIndexFilter.Checked = SQLOption.Ignore.FilterIndexFilter;
             chkFullText.Checked = SQLOption.Ignore.FilterFullText;
@@ -109,6 +110,7 @@ namespace OpenDBDiff.SqlServer.Ui
                 rdoCaseSensityInCode.Checked = true;
 
             chkIgnoreWhiteSpaceInCode.Checked = SQLOption.Comparison.IgnoreWhiteSpacesInCode;
+            chkIgnoreCommentsInCode.Checked = SQLOption.Comparison.IgnoreCommentsInCode;
 
             chkReloadDB.Checked = SQLOption.Comparison.ReloadComparisonOnUpdate;
 
@@ -143,6 +145,7 @@ namespace OpenDBDiff.SqlServer.Ui
 
             SQLOption.Ignore.FilterIndex = chkIndex.Checked;
             SQLOption.Ignore.FilterIndexFillFactor = chkIndexFillFactor.Checked && chkIndex.Checked;
+            SQLOption.Ignore.FilterIndexRowLock = chkIndexRowLock.Checked && chkIndex.Checked;
             SQLOption.Ignore.FilterIndexIncludeColumns = chkIndexIncludeColumns.Checked && chkIndex.Checked;
             SQLOption.Ignore.FilterIndexFilter = chkIndexFilter.Checked && chkIndex.Checked;
 
@@ -188,6 +191,7 @@ namespace OpenDBDiff.SqlServer.Ui
                 SQLOption.Comparison.CaseSensityInCode = SqlOptionComparison.CaseSensityOptions.CaseSensity;
 
             SQLOption.Comparison.IgnoreWhiteSpacesInCode = chkIgnoreWhiteSpaceInCode.Checked;
+            SQLOption.Comparison.IgnoreCommentsInCode = chkIgnoreCommentsInCode.Checked;
             SQLOption.Comparison.ReloadComparisonOnUpdate = chkReloadDB.Checked;
 
             FireOptionChanged(SQLOption);

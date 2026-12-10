@@ -57,6 +57,7 @@ namespace OpenDBDiff.UI
                         ConnectionStringSource = Projects[ProjectsListView.SelectedItems[0].Index].ConnectionStringSource,
                         ProjectName = Projects[ProjectsListView.SelectedItems[0].Index].ProjectName,
                         Options = Projects[ProjectsListView.SelectedItems[0].Index].Options,
+                        SerializedOptions = Projects[ProjectsListView.SelectedItems[0].Index].SerializedOptions,
                         Type = Projects[ProjectsListView.SelectedItems[0].Index].Type,
                     };
                     OnSelect?.Invoke(item);

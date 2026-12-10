@@ -125,6 +125,7 @@ namespace OpenDBDiff.SqlServer.Ui
             this.tabPage5 = new System.Windows.Forms.TabPage();
             this.gradientPanel15 = new System.Windows.Forms.Panel();
             this.chkIgnoreWhiteSpaceInCode = new System.Windows.Forms.CheckBox();
+            this.chkIgnoreCommentsInCode = new System.Windows.Forms.CheckBox();
             this.gradientPanel14 = new System.Windows.Forms.Panel();
             this.label14 = new System.Windows.Forms.Label();
             this.gradientPanel13 = new System.Windows.Forms.Panel();
@@ -1264,10 +1265,11 @@ namespace OpenDBDiff.SqlServer.Ui
             // 
             // gradientPanel15
             // 
+            this.gradientPanel15.Controls.Add(this.chkIgnoreCommentsInCode);
             this.gradientPanel15.Controls.Add(this.chkIgnoreWhiteSpaceInCode);
             this.gradientPanel15.Location = new System.Drawing.Point(5, 232);
             this.gradientPanel15.Name = "gradientPanel15";
-            this.gradientPanel15.Size = new System.Drawing.Size(525, 31);
+            this.gradientPanel15.Size = new System.Drawing.Size(525, 54);
             this.gradientPanel15.TabIndex = 7;
             // 
             // chkIgnoreWhiteSpaceInCode
@@ -1275,10 +1277,20 @@ namespace OpenDBDiff.SqlServer.Ui
             this.chkIgnoreWhiteSpaceInCode.AutoSize = true;
             this.chkIgnoreWhiteSpaceInCode.Location = new System.Drawing.Point(7, 7);
             this.chkIgnoreWhiteSpaceInCode.Name = "chkIgnoreWhiteSpaceInCode";
-            this.chkIgnoreWhiteSpaceInCode.Size = new System.Drawing.Size(327, 17);
+            this.chkIgnoreWhiteSpaceInCode.Size = new System.Drawing.Size(357, 17);
             this.chkIgnoreWhiteSpaceInCode.TabIndex = 2;
-            this.chkIgnoreWhiteSpaceInCode.Text = "Ignore white spaces in stored procedures, triggers and functions";
+            this.chkIgnoreWhiteSpaceInCode.Text = "Ignore white spaces in stored procedures, views, triggers and functions";
             this.chkIgnoreWhiteSpaceInCode.UseVisualStyleBackColor = true;
+            //
+            // chkIgnoreCommentsInCode
+            //
+            this.chkIgnoreCommentsInCode.AutoSize = true;
+            this.chkIgnoreCommentsInCode.Location = new System.Drawing.Point(7, 30);
+            this.chkIgnoreCommentsInCode.Name = "chkIgnoreCommentsInCode";
+            this.chkIgnoreCommentsInCode.Size = new System.Drawing.Size(345, 17);
+            this.chkIgnoreCommentsInCode.TabIndex = 3;
+            this.chkIgnoreCommentsInCode.Text = "Ignore comments in stored procedures, views, triggers and functions";
+            this.chkIgnoreCommentsInCode.UseVisualStyleBackColor = true;
             // 
             // gradientPanel14
             // 
@@ -1541,6 +1553,7 @@ namespace OpenDBDiff.SqlServer.Ui
         private RadioButton rdoCaseSensityInCode;
         private RadioButton rdoCaseInsensityInCode;
         private CheckBox chkIgnoreWhiteSpaceInCode;
+        private CheckBox chkIgnoreCommentsInCode;
         private Panel gradientPanel1;
         private Label label11;
         private Panel gradientPanel2;

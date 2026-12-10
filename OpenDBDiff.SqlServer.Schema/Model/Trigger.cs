@@ -87,7 +87,11 @@ namespace OpenDBDiff.SqlServer.Schema.Model
         public override bool Compare(ICode obj)
         {
             if (obj == null) throw new ArgumentNullException("obj");
-            if (!this.ToSql().Equals(obj.ToSql())) return false;
+            // Triggers keep their exact text comparison; only the comment option is honoured here.
+            var ignoreComments = ComparisonOptions.IgnoreCommentsInCode;
+            var sql1 = PrepareForComparison(this.ToSql(), ignoreComments, false);
+            var sql2 = PrepareForComparison(obj.ToSql(), ignoreComments, false);
+            if (!sql1.Equals(sql2)) return false;
             if (this.InsteadOf != ((Trigger)obj).InsteadOf) return false;
             if (this.IsDisabled != ((Trigger)obj).IsDisabled) return false;
             if (this.NotForReplication != ((Trigger)obj).NotForReplication) return false;

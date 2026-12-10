@@ -221,17 +221,34 @@ namespace OpenDBDiff.SqlServer.Schema.Model
             return String.Format("DROP {0} {1}\r\nGO\r\n", typeName, FullName);
         }
 
+        private static readonly Regex WhitespaceRegex = new Regex(@"\s", RegexOptions.Compiled);
+
+        protected SqlOptionComparison ComparisonOptions
+        {
+            get { return ((Database)RootParent).Options.Comparison; }
+        }
+
+        /// <summary>
+        /// Normalizes code text for the equality decision only. Comments are stripped before
+        /// whitespace is removed because line comments end at a newline.
+        /// </summary>
+        internal static string PrepareForComparison(string sql, bool ignoreComments, bool ignoreWhitespace)
+        {
+            if (ignoreComments)
+                sql = SqlCommentStripper.StripComments(sql);
+            if (ignoreWhitespace)
+                sql = WhitespaceRegex.Replace(sql, "");
+            return sql;
+        }
+
         public virtual bool CompareExceptWhitespace(ICode obj)
         {
             if (obj == null) throw new ArgumentNullException("obj");
-            string sql1 = this.ToSql();
-            string sql2 = obj.ToSql();
+            var options = ComparisonOptions;
+            string sql1 = PrepareForComparison(this.ToSql(), options.IgnoreCommentsInCode, true);
+            string sql2 = PrepareForComparison(obj.ToSql(), options.IgnoreCommentsInCode, true);
 
-            Regex whitespace = new Regex(@"\s");
-            sql1 = whitespace.Replace(this.ToSql(), "");
-            sql2 = whitespace.Replace(obj.ToSql(), "");
-
-            if (((Database)RootParent).Options.Comparison.CaseSensityInCode == Options.SqlOptionComparison.CaseSensityOptions.CaseInsensity)
+            if (options.CaseSensityInCode == Options.SqlOptionComparison.CaseSensityOptions.CaseInsensity)
                 return (sql1.Equals(sql2, StringComparison.InvariantCultureIgnoreCase));
 
             return (sql1.Equals(sql2, StringComparison.InvariantCulture));
@@ -240,15 +257,10 @@ namespace OpenDBDiff.SqlServer.Schema.Model
         public virtual bool Compare(ICode obj)
         {
             if (obj == null) throw new ArgumentNullException("obj");
-            string sql1 = this.ToSql();
-            string sql2 = obj.ToSql();
-            if (((Database)RootParent).Options.Comparison.IgnoreWhiteSpacesInCode)
-            {
-                Regex whitespace = new Regex(@"\s");
-                sql1 = whitespace.Replace(this.ToSql(), "");
-                sql2 = whitespace.Replace(obj.ToSql(), "");
-            }
-            if (((Database)RootParent).Options.Comparison.CaseSensityInCode == SqlOptionComparison.CaseSensityOptions.CaseInsensity)
+            var options = ComparisonOptions;
+            string sql1 = PrepareForComparison(this.ToSql(), options.IgnoreCommentsInCode, options.IgnoreWhiteSpacesInCode);
+            string sql2 = PrepareForComparison(obj.ToSql(), options.IgnoreCommentsInCode, options.IgnoreWhiteSpacesInCode);
+            if (options.CaseSensityInCode == SqlOptionComparison.CaseSensityOptions.CaseInsensity)
                 return (sql1.Equals(sql2, StringComparison.InvariantCultureIgnoreCase));
 
             return (sql1.Equals(sql2, StringComparison.InvariantCulture));

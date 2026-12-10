@@ -275,7 +275,7 @@ namespace OpenDBDiff.UI
                 StartComparison();
                 schemaTreeView1.SetCheckedSchemas(_selectedSchemas);
                 errorLocation = "Saving Connections";
-                Project.SaveLastConfiguration(LeftDatabaseSelector.ConnectionString, RightDatabaseSelector.ConnectionString);
+                Project.SaveLastConfiguration(LeftDatabaseSelector.ConnectionString, RightDatabaseSelector.ConnectionString, Options);
             }
             catch (Exception ex)
             {
@@ -528,8 +528,33 @@ namespace OpenDBDiff.UI
         {
             Options = Options ?? ProjectSelectorHandler.GetDefaultProjectOptions();
             OptionForm form = new OptionForm(this.ProjectSelectorHandler, Options);
-            form.OptionSaved += new OptionControl.OptionEventHandler((option) => Options = option);
+            form.OptionSaved += new OptionControl.OptionEventHandler((option) =>
+            {
+                Options = option;
+                Project.SaveLastConfigurationOptions(Options);
+            });
             form.ShowDialog(this);
+        }
+
+        /// <summary>
+        /// Turns stored options back into live ones; any failure yields the defaults so a bad record never breaks the app.
+        /// </summary>
+        private IOption RestoreOptions(string serializedOptions)
+        {
+            if (ProjectSelectorHandler == null)
+                return Options;
+
+            try
+            {
+                var restored = ProjectSelectorHandler.DeserializeProjectOptions(serializedOptions);
+                if (restored != null)
+                    return restored;
+            }
+            catch (Exception ex)
+            {
+                Trace.WriteLine("Restoring options failed: " + ex);
+            }
+            return ProjectSelectorHandler.GetDefaultProjectOptions();
         }
 
         private void LoadProjectHandlers()
@@ -556,10 +581,13 @@ namespace OpenDBDiff.UI
             var LastConfiguration = Project.GetLastConfiguration();
             if (LastConfiguration != null)
             {
-                if (LeftDatabaseSelector != null)
+                // The record can exist without connections when only the options were saved.
+                if (LeftDatabaseSelector != null && LastConfiguration.ConnectionStringSource != null)
                     LeftDatabaseSelector.ConnectionString = LastConfiguration.ConnectionStringSource;
-                if (RightDatabaseSelector != null)
+                if (RightDatabaseSelector != null && LastConfiguration.ConnectionStringDestination != null)
                     RightDatabaseSelector.ConnectionString = LastConfiguration.ConnectionStringDestination;
+
+                Options = RestoreOptions(LastConfiguration.SerializedOptions);
             }
 
             txtNewObject.LexerName = "sql";
@@ -583,6 +611,7 @@ namespace OpenDBDiff.UI
         {
             try
             {
+                Options = Options ?? ProjectSelectorHandler.GetDefaultProjectOptions();
                 if (ActiveProject == null)
                 {
                     ActiveProject = new Project
@@ -596,7 +625,6 @@ namespace OpenDBDiff.UI
                             ProjectSelectorHandler.GetDestinationServerName(),
                             ProjectSelectorHandler.GetDestinationDatabaseName()
                         ),
-                        Options = Options ?? ProjectSelectorHandler.GetDefaultProjectOptions(),
                         Type = Project.ProjectType.SQLServer
                     };
 
@@ -607,6 +635,8 @@ namespace OpenDBDiff.UI
 
                     ActiveProject.ProjectName = newProjectName;
                 }
+                // Re-saving an open project stores the options currently in effect.
+                ActiveProject.Options = Options;
                 Project.Upsert(ActiveProject);
             }
             catch (Exception ex)
@@ -676,6 +706,11 @@ namespace OpenDBDiff.UI
                     ActiveProject = itemSelected;
                     LeftDatabaseSelector.ConnectionString = itemSelected.ConnectionStringSource;
                     RightDatabaseSelector.ConnectionString = itemSelected.ConnectionStringDestination;
+
+                    // Projects saved before options were persisted carry none: keep the options in effect.
+                    if (!string.IsNullOrEmpty(itemSelected.SerializedOptions))
+                        Options = RestoreOptions(itemSelected.SerializedOptions);
+                    itemSelected.Options = Options;
                 }
             }
             catch (Exception ex)

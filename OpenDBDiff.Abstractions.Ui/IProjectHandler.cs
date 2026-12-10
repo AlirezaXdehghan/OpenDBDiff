@@ -18,6 +18,11 @@ namespace OpenDBDiff.Abstractions.Ui
         IGenerator SetDestinationGenerator(string connectionString, IOption options);
         IDatabaseComparer GetDatabaseComparer();
         IOption GetDefaultProjectOptions();
+        /// <summary>
+        /// Restores options produced by <see cref="IOption.Serialize"/>; returns defaults for
+        /// null, empty or unreadable input instead of throwing.
+        /// </summary>
+        IOption DeserializeProjectOptions(string serializedOptions);
         string GetScriptLanguage();
         void Unload();
     }
