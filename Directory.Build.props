@@ -8,7 +8,7 @@
     the project file and override what is here.
   -->
   <PropertyGroup>
-    <Version>0.14.0</Version>
+    <Version>0.14.2</Version>
     <Company>OpenDBDiff</Company>
     <Product>OpenDBDiff</Product>
     <Copyright>OpenDBDiff</Copyright>

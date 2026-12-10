@@ -1,4 +1,4 @@
-using DiffPlex;
+﻿using DiffPlex;
 using DiffPlex.DiffBuilder;
 using DiffPlex.DiffBuilder.Model;
 using Essy.Tools.InputBox;
@@ -8,6 +8,7 @@ using OpenDBDiff.Abstractions.Schema.Model;
 using OpenDBDiff.Abstractions.Ui;
 using OpenDBDiff.Extensions;
 using OpenDBDiff.Settings;
+using OpenDBDiff.SqlServer.Schema.Model.Util;
 using ScintillaNET;
 using System;
 using System.Collections.Generic;
@@ -176,51 +177,20 @@ namespace OpenDBDiff.UI
                 txtNewObject.ReadOnly = true;
                 txtOldObject.ReadOnly = true;
 
-                var diff = (new SideBySideDiffBuilder(new Differ())).BuildDiffModel(txtOldObject.Text, txtNewObject.Text);
+                // The diff follows the comparison options: what they ignore is not marked as a change.
+                bool ignoreComments, ignoreWhitespace, ignoreCase;
+                GetDiffOptions(out ignoreComments, out ignoreWhitespace, out ignoreCase);
+                var indexes = new List<int>[] { new List<int>(), new List<int>(), new List<int>(), new List<int>() };
+                var diffText = BuildDiffText(txtOldObject.Text, txtNewObject.Text, ignoreComments, ignoreWhitespace, ignoreCase, indexes);
 
-                var sb = new StringBuilder();
-                DiffPiece newLine, oldLine;
                 var markers = new Marker[] { txtDiff.Markers[0], txtDiff.Markers[1], txtDiff.Markers[2], txtDiff.Markers[3] };
                 foreach (var marker in markers) marker.Symbol = MarkerSymbol.Background;
-                markers[0].SetBackColor(Color.LightGreen); // Imaginary (?)
-                markers[1].SetBackColor(Color.LightCyan); // Modified
+                markers[0].SetBackColor(Color.LightGreen); // Added
+                markers[1].SetBackColor(Color.LightCyan); // Modified, new text
                 markers[2].SetBackColor(Color.LightSalmon); // Deleted
-                markers[3].SetBackColor(Color.PeachPuff); // Modified
+                markers[3].SetBackColor(Color.PeachPuff); // Modified, old text
 
-                var indexes = new List<int>[] { new List<int>(), new List<int>(), new List<int>(), new List<int>() };
-                var index = 0;
-                for (var i = 0; i < Math.Max(diff.NewText.Lines.Count, diff.OldText.Lines.Count); i++)
-                {
-                    newLine = i < diff.NewText.Lines.Count ? diff.NewText.Lines[i] : null;
-                    oldLine = i < diff.OldText.Lines.Count ? diff.OldText.Lines[i] : null;
-                    if (oldLine.Type == ChangeType.Inserted)
-                    {
-                        sb.AppendLine(" " + oldLine.Text);
-                    }
-                    else if (oldLine.Type == ChangeType.Deleted)
-                    {
-                        sb.AppendLine("- " + oldLine.Text);
-                        indexes[2].Add(index);
-                    }
-                    else if (oldLine.Type == ChangeType.Modified)
-                    {
-                        sb.AppendLine("* " + newLine.Text);
-                        indexes[1].Add(index++);
-                        sb.AppendLine("* " + oldLine.Text);
-                        indexes[3].Add(index);
-                    }
-                    else if (oldLine.Type == ChangeType.Imaginary)
-                    {
-                        sb.AppendLine("+ " + newLine.Text);
-                        indexes[0].Add(index);
-                    }
-                    else if (oldLine.Type == ChangeType.Unchanged)
-                    {
-                        sb.AppendLine("  " + oldLine.Text);
-                    }
-                    index++;
-                }
-                txtDiff.Text = sb.ToString();
+                txtDiff.Text = diffText;
                 txtDiff.SetMarginWidth();
                 for (var i = 0; i < 4; i++)
                 {
@@ -235,6 +205,105 @@ namespace OpenDBDiff.UI
                 txtNewObject.ReadOnly = true;
                 txtOldObject.ReadOnly = true;
                 txtDiff.ReadOnly = true;
+            }
+        }
+
+        /// <summary>
+        /// Builds the text of the Diff tab. <paramref name="indexes"/> receives the line numbers to highlight:
+        /// added, modified (new text), deleted, modified (old text).
+        /// </summary>
+        internal static string BuildDiffText(string oldText, string newText, bool ignoreComments, bool ignoreWhitespace, bool ignoreCase, List<int>[] indexes)
+        {
+            var oldLines = SqlDiffLines.Split(oldText, ignoreComments, ignoreWhitespace, ignoreCase);
+            var newLines = SqlDiffLines.Split(newText, ignoreComments, ignoreWhitespace, ignoreCase);
+            var oldSignificant = Enumerable.Range(0, oldLines.Count).Where(l => oldLines[l].IsSignificant).ToList();
+            var newSignificant = Enumerable.Range(0, newLines.Count).Where(l => newLines[l].IsSignificant).ToList();
+
+            var diff = (new SideBySideDiffBuilder(new Differ())).BuildDiffModel(
+                string.Join("\n", oldSignificant.Select(l => oldLines[l].Key)),
+                string.Join("\n", newSignificant.Select(l => newLines[l].Key)));
+
+            var sb = new StringBuilder();
+            var index = 0;
+            var nextNewLine = 0;
+            // Writes the new-side lines up to (not including) a given line as plain context;
+            // these are the ones the options ignore, such as comments and blank lines.
+            Action<int> writeIgnoredLinesBefore = upTo =>
+            {
+                for (; nextNewLine < upTo && nextNewLine < newLines.Count; nextNewLine++)
+                {
+                    sb.AppendLine("  " + newLines[nextNewLine].Text);
+                    index++;
+                }
+            };
+            Func<DiffPiece, List<int>, int> originalLine = (piece, significant) =>
+                piece != null && piece.Position.HasValue && piece.Position.Value >= 1 && piece.Position.Value <= significant.Count
+                    ? significant[piece.Position.Value - 1]
+                    : -1;
+
+            for (var i = 0; i < Math.Max(diff.NewText.Lines.Count, diff.OldText.Lines.Count); i++)
+            {
+                var newPiece = i < diff.NewText.Lines.Count ? diff.NewText.Lines[i] : null;
+                var oldPiece = i < diff.OldText.Lines.Count ? diff.OldText.Lines[i] : null;
+                var newIndex = originalLine(newPiece, newSignificant);
+                var oldIndex = originalLine(oldPiece, oldSignificant);
+                var type = oldPiece != null ? oldPiece.Type : ChangeType.Imaginary;
+
+                if (newIndex >= 0)
+                {
+                    writeIgnoredLinesBefore(newIndex);
+                    nextNewLine = newIndex + 1;
+                }
+
+                if (type == ChangeType.Deleted && oldIndex >= 0)
+                {
+                    sb.AppendLine("- " + oldLines[oldIndex].Text);
+                    indexes[2].Add(index++);
+                }
+                else if (type == ChangeType.Modified && oldIndex >= 0 && newIndex >= 0)
+                {
+                    sb.AppendLine("* " + newLines[newIndex].Text);
+                    indexes[1].Add(index++);
+                    sb.AppendLine("* " + oldLines[oldIndex].Text);
+                    indexes[3].Add(index++);
+                }
+                else if (type == ChangeType.Imaginary && newIndex >= 0)
+                {
+                    sb.AppendLine("+ " + newLines[newIndex].Text);
+                    indexes[0].Add(index++);
+                }
+                else if (newIndex >= 0)
+                {
+                    sb.AppendLine("  " + newLines[newIndex].Text);
+                    index++;
+                }
+            }
+            writeIgnoredLinesBefore(newLines.Count);
+            return sb.ToString();
+        }
+
+        /// <summary>
+        /// Reads from the comparison options what the diff view should leave unmarked.
+        /// </summary>
+        private void GetDiffOptions(out bool ignoreComments, out bool ignoreWhitespace, out bool ignoreCase)
+        {
+            ignoreComments = ignoreWhitespace = ignoreCase = false;
+            try
+            {
+                var comparison = Options?.Comparison?.GetOptions();
+                if (comparison == null) return;
+
+                string value;
+                ignoreComments = comparison.TryGetValue("IgnoreCommentsInCode", out value) && bool.Parse(value);
+                ignoreWhitespace = comparison.TryGetValue("IgnoreWhiteSpacesInCode", out value) && bool.Parse(value);
+                // Letter case only joins in once the user has asked for noise to be left out.
+                ignoreCase = (ignoreComments || ignoreWhitespace)
+                    && comparison.TryGetValue("CaseSensityInCode", out value)
+                    && string.Equals(value, "CaseInsensity", StringComparison.OrdinalIgnoreCase);
+            }
+            catch (Exception ex)
+            {
+                Trace.WriteLine("Reading diff options failed: " + ex);
             }
         }
 
