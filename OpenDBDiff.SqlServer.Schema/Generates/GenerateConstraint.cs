@@ -50,7 +50,8 @@ namespace OpenDBDiff.SqlServer.Schema.Generates
                                 item.Name = reader["Name"].ToString();
                                 item.Type = Constraint.ConstraintType.Check;
                                 item.Definition = reader["Definition"].ToString();
-                                item.WithNoCheck = (bool)reader["WithCheck"];
+                                if (database.Options.Ignore.FilterConstraintTrusted)
+                                    item.WithNoCheck = (bool)reader["WithCheck"];
                                 item.IsDisabled = (bool)reader["is_disabled"];
                                 item.Owner = reader["Owner"].ToString();
                                 if (database.Options.Ignore.FilterNotForReplication)
@@ -106,7 +107,8 @@ namespace OpenDBDiff.SqlServer.Schema.Generates
                                     con.Id = (int)reader["object_id"];
                                     con.Name = reader["Name"].ToString();
                                     con.Type = Constraint.ConstraintType.ForeignKey;
-                                    con.WithNoCheck = (bool)reader["is_not_trusted"];
+                                    if (database.Options.Ignore.FilterConstraintTrusted)
+                                        con.WithNoCheck = (bool)reader["is_not_trusted"];
                                     con.RelationalTableFullName = "[" + reader["ReferenceOwner"].ToString() + "].[" + reader["TableRelationalName"].ToString() + "]";
                                     con.RelationalTableId = (int)reader["TableRelationalId"];
                                     con.Owner = reader["Owner"].ToString();

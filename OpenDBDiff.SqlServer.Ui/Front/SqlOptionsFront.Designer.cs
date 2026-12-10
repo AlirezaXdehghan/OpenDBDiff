@@ -91,6 +91,7 @@ namespace OpenDBDiff.SqlServer.Ui
             this.tabPage1 = new System.Windows.Forms.TabPage();
             this.gradientPanel6 = new System.Windows.Forms.Panel();
             this.chkIgnoreNotForReplication = new System.Windows.Forms.CheckBox();
+            this.chkConstraintTrusted = new System.Windows.Forms.CheckBox();
             this.gradientPanel5 = new System.Windows.Forms.Panel();
             this.gradientPanel4 = new System.Windows.Forms.Panel();
             this.gradientPanel3 = new System.Windows.Forms.Panel();
@@ -863,6 +864,7 @@ namespace OpenDBDiff.SqlServer.Ui
             // gradientPanel6
             // 
             this.gradientPanel6.Controls.Add(this.chkIgnoreNotForReplication);
+            this.gradientPanel6.Controls.Add(this.chkConstraintTrusted);
             this.gradientPanel6.Controls.Add(this.chkCompExtendedProperties);
             this.gradientPanel6.Location = new System.Drawing.Point(5, 377);
             this.gradientPanel6.Name = "gradientPanel6";
@@ -879,6 +881,19 @@ namespace OpenDBDiff.SqlServer.Ui
             this.chkIgnoreNotForReplication.TabIndex = 0;
             this.chkIgnoreNotForReplication.Text = "Ignore not for replication";
             this.chkIgnoreNotForReplication.UseVisualStyleBackColor = true;
+            // 
+            // chkConstraintTrusted
+            // 
+            this.chkConstraintTrusted.AutoSize = true;
+            this.chkConstraintTrusted.Checked = true;
+            this.chkConstraintTrusted.CheckState = System.Windows.Forms.CheckState.Checked;
+            this.chkConstraintTrusted.ForeColor = System.Drawing.SystemColors.ControlText;
+            this.chkConstraintTrusted.Location = new System.Drawing.Point(318, 7);
+            this.chkConstraintTrusted.Name = "chkConstraintTrusted";
+            this.chkConstraintTrusted.Size = new System.Drawing.Size(196, 17);
+            this.chkConstraintTrusted.TabIndex = 2;
+            this.chkConstraintTrusted.Text = "Constraints not trusted (NOCHECK)";
+            this.chkConstraintTrusted.UseVisualStyleBackColor = true;
             // 
             // gradientPanel5
             // 
@@ -1526,6 +1541,7 @@ namespace OpenDBDiff.SqlServer.Ui
         private Button btnApply;
         private Button btnAdd;
         private CheckBox chkIgnoreNotForReplication;
+        private CheckBox chkConstraintTrusted;
         private CheckBox chkCompRules;
         private CheckBox chkFullText;
         private CheckBox chkIndexRowLock;

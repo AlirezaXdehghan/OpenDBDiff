@@ -78,6 +78,7 @@ namespace OpenDBDiff.SqlServer.Ui
 
             chkTablesColumnOrder.Checked = SQLOption.Ignore.FilterColumnOrder;
             chkIgnoreNotForReplication.Checked = SQLOption.Ignore.FilterNotForReplication;
+            chkConstraintTrusted.Checked = SQLOption.Ignore.FilterConstraintTrusted;
 
             chkCompTriggersDDL.Checked = SQLOption.Ignore.FilterDDLTriggers;
             chkCompTriggers.Checked = SQLOption.Ignore.FilterTrigger;
@@ -176,6 +177,7 @@ namespace OpenDBDiff.SqlServer.Ui
             SQLOption.Ignore.FilterSynonyms = IncludeSynonymsCheckBox.Checked;
 
             SQLOption.Ignore.FilterNotForReplication = chkIgnoreNotForReplication.Checked;
+            SQLOption.Ignore.FilterConstraintTrusted = chkConstraintTrusted.Checked;
             SQLOption.Script.AlterObjectOnSchemaBinding = optScriptSchemaBindingAlter.Checked;
 
             if (rdoCaseAutomatic.Checked)

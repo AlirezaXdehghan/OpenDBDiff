@@ -19,6 +19,7 @@ namespace OpenDBDiff.SqlServer.Schema.Options
             FilterIndexFillFactor = true;
             FilterIndexIncludeColumns = true;
             FilterIndexRowLock = true;
+            FilterConstraintTrusted = true;
             FilterColumnOrder = true;
             FilterColumnIdentity = true;
             FilterColumnCollation = true;
@@ -66,6 +67,7 @@ namespace OpenDBDiff.SqlServer.Schema.Options
             FilterIndexFillFactor = options["FilterIndexFillFactor"];
             FilterIndexIncludeColumns = options["FilterIndexIncludeColumns"];
             FilterIndexRowLock = options["FilterIndexRowLock"];
+            FilterConstraintTrusted = options["FilterConstraintTrusted"];
             FilterColumnOrder = options["FilterColumnOrder"];
             FilterColumnIdentity = options["FilterColumnIdentity"];
             FilterColumnCollation = options["FilterColumnCollation"];
@@ -131,6 +133,11 @@ namespace OpenDBDiff.SqlServer.Schema.Options
         public Boolean FilterColumnOrder { get; set; }
 
         public Boolean FilterIndexRowLock { get; set; }
+
+        /// <summary>
+        /// Compare whether foreign key and check constraints are trusted (created or re-enabled WITH NOCHECK).
+        /// </summary>
+        public Boolean FilterConstraintTrusted { get; set; }
 
         public Boolean FilterIndexIncludeColumns { get; set; }
 
@@ -199,6 +206,7 @@ namespace OpenDBDiff.SqlServer.Schema.Options
             options.Add("FilterIndexFillFactor", FilterIndexFillFactor);
             options.Add("FilterIndexIncludeColumns", FilterIndexIncludeColumns);
             options.Add("FilterIndexRowLock", FilterIndexRowLock);
+            options.Add("FilterConstraintTrusted", FilterConstraintTrusted);
             options.Add("FilterColumnOrder", FilterColumnOrder);
             options.Add("FilterColumnIdentity", FilterColumnIdentity);
             options.Add("FilterColumnCollation", FilterColumnCollation);
